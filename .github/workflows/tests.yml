@@ -1,0 +1,26 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests
+      - name: The package list names existing repositories with a manifest
+        run: python3 release-graph/release_graph.py heads > /dev/null
+      - name: The action runs on a package
+        run: |
+          mkdir -p "$RUNNER_TEMP/Example"
+          echo '.package(url: "https://github.com/ThorFuchs/Swift-JSON.git", from: "2.0.0")' > "$RUNNER_TEMP/Example/Package.swift"
+          echo "EXAMPLE=$RUNNER_TEMP/Example" >> "$GITHUB_ENV"
+      - uses: ./release-graph
+        with:
+          directory: ${{ env.EXAMPLE }}
