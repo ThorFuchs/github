@@ -1,0 +1,49 @@
+# Every day: do the newest releases of all packages still fit together?
+name: Platform
+on:
+  schedule:
+    - cron: "47 5 * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: platform
+  cancel-in-progress: true
+jobs:
+  # Reads tags and manifests as text. Runs no package code.
+  ranges:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Write a package that requires all newest releases
+        run: python3 release-graph/release_graph.py probe "$RUNNER_TEMP/probe"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: probe
+          path: ${{ runner.temp }}/probe
+          retention-days: 7
+      - name: What the default branches would get wrong in their next release
+        run: python3 release-graph/release_graph.py heads
+      - name: Compare the newest releases
+        shell: bash -o pipefail {0}
+        run: |
+          python3 release-graph/release_graph.py platform | tee result.txt && status=0 || status=$?
+          { echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+  # SwiftPM runs the manifests of the packages, so this job has no permissions and no checkout.
+  resolve:
+    needs: ranges
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: swift:6.4.3-noble
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: probe
+          path: probe
+      - run: swift package --package-path probe resolve

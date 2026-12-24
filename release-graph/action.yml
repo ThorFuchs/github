@@ -1,0 +1,14 @@
+name: Release graph
+description: Checks that a package accepts the newest releases of the other platform packages.
+inputs:
+  directory:
+    description: The folder with Package.swift
+    default: .
+runs:
+  using: composite
+  steps:
+    # Reads the manifest as text and public tags. Runs no package code and needs no token.
+    - shell: bash
+      env:
+        DIRECTORY: ${{ inputs.directory }}
+      run: python3 "$GITHUB_ACTION_PATH/release_graph.py" check "$DIRECTORY"
