@@ -1,0 +1,14 @@
+{
+  "math": ["#514096", "#B9ADF8"],
+  "diagrams": ["#086550", "#81E4C0"],
+  "markdown": ["#354CAA", "#A6B8FF"],
+  "liquid": ["#155C96", "#78B4F2"],
+  "json": ["#7C3376", "#DD91D6"],
+  "content": ["#47610F", "#BCD775"],
+  "formats": ["#5E4A3C", "#E3C9B5"],
+  "storage": ["#883443", "#FFA995"],
+  "code": ["#465468", "#B4C0D1"],
+  "mcp": ["#9A461D", "#FFB681"],
+  "circlepost": ["#9E1B5B", "#FFA9CC"],
+  "cli": ["#7A5200", "#F5BD55"]
+}
