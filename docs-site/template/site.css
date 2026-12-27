@@ -94,6 +94,9 @@ h4 { font-size: 16px; margin: 24px 0 8px; }
 .panel > header small { display: block; font-weight: 500; font-size: 13px; color: var(--muted); }
 .panel pre { margin: 0; padding: 14px 16px; overflow-x: auto; background: var(--code-bg); font-size: 13px; line-height: 1.55; tab-size: 4; white-space: pre-wrap; }
 .panel pre code { overflow-wrap: anywhere; }
+.panel > div > pre { background: none; }
+.panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 16px; align-items: start; }
+.panels .panel { margin: 0; }
 .panel pre.command { background: none; border-bottom: 1px solid var(--line); }
 .panel pre:focus-visible { outline-offset: -3px; }
 .panel .status { padding: 8px 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
