@@ -1,0 +1,30 @@
+name: Documentation website
+description: Builds the website of a package. A pull request keeps it as an artifact, every other run prepares it for GitHub Pages.
+inputs:
+  design:
+    description: Folder with site.json, main.html and card.png
+    default: Documentation/Site
+runs:
+  using: composite
+  steps:
+    - shell: sh
+      env:
+        DESIGN: ${{ inputs.design }}
+      run: |
+        git config --global --add safe.directory "$PWD"
+        python3 "$GITHUB_ACTION_PATH/docs_site.py" . --design "$DESIGN"
+    # DocC file names can contain colons, which the artifact upload refuses.
+    - if: github.event_name == 'pull_request'
+      shell: sh
+      run: tar -cf .build/site-preview.tar -C .build/site .
+    - if: github.event_name == 'pull_request'
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      with:
+        name: site-preview
+        path: .build/site-preview.tar
+        include-hidden-files: true
+        retention-days: 14
+    - if: github.event_name != 'pull_request'
+      uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+      with:
+        path: .build/site
