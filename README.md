@@ -21,8 +21,8 @@ A published tag is never moved or deleted.
 ### Before a release
 
 ```sh
-python3 release-graph/release_graph.py plan Swift-Styles=0.2.0   # which releases would shut it out?
-python3 release-graph/release_graph.py order                     # release order, dependencies first
+python3 release-graph/release_graph.py plan Swift-Style-Engine=3.0.0   # which releases would shut it out?
+python3 release-graph/release_graph.py order                            # release order, dependencies first
 ```
 
 If `plan` names a package, release that one with a wider range first.
