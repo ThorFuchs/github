@@ -51,6 +51,7 @@
     "Swift-SQL",
     "Swift-SQLite",
     "Swift-Stickers",
+    "Swift-Style-Engine",
     "Swift-Styles",
     "Swift-TOML",
     "Swift-Temporal-Graphics",
@@ -68,7 +69,7 @@
     "Swift-Diagrams": "Swift-Diagram-Engine",
     "SwiftUI-MD": "Swift-Markdown-Engine",
     "Swift-MD": "Swift-Markdown-Engine",
-    "Swift-DocStudio": "Swift-Styles, Swift-DocumentKit and Swift-ZIP",
-    "Swift-DesignTokens": "Swift-Styles"
+    "Swift-DocStudio": "Swift-Style-Engine, Swift-DocumentKit and Swift-ZIP",
+    "Swift-DesignTokens": "Swift-Style-Engine"
   }
 }
