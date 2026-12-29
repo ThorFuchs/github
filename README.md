@@ -56,13 +56,15 @@ The check proves that the versions resolve. It doesn't build them together, and 
 
 ## Documentation websites
 
-**One template for the website of a package.** It has a landing page, the DocC reference of every module and a link back to [all packages](https://thorfuchs.github.io/). The color comes from the family of the package in [colors.json](docs-site/colors.json). The website documents the newest stable release: guides, reference and program output are built from its tag.
+**One template for the website of a package.** It has a landing page, the DocC reference of every module and a link back to [all packages](https://thorfuchs.github.io/). The color comes from the family of the package in [colors.json](docs-site/colors.json). The website documents the newest stable release, or a beta if the package asks for it: guides, reference and program output are built from its tag.
 
 ### In a package
 
 A folder, by default `Documentation/Site`, with three files:
 
-- `site.json`: name, family, icon, navigation, how DocC is built and which programs run. Every key is required.
+- `site.json`: name, family, icon, navigation, how DocC is built and which programs run. Every key is required, except these two:
+  - `"prereleases": true` documents the newest release even if it is a beta. The page then says so.
+  - `"former_root": "Module"` keeps old links working if the reference of this module used to be at the root of the website.
 - `main.html`: the content between header and footer.
 - `card.png`: the preview image for links, 1200 × 630. `node docs-site/card.cjs BANNER.svg card.png` draws it from the light banner. It needs Playwright.
 

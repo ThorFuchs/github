@@ -130,6 +130,32 @@ class Build(unittest.TestCase):
         self.assertIn("has no release yet", page)
         self.assertIn("later</code>", page)
 
+    def settings(self, **values):
+        settings = json.loads((self.design / "site.json").read_text())
+        (self.design / "site.json").write_text(json.dumps({**settings, **values}))
+
+    def test_prereleases_only_on_request(self):
+        self.settings(prereleases=True)
+        page = (self.build() / "index.html").read_text()
+        self.assertIn("releases/tag/2.0.0-rc.1", page)
+        self.assertIn("2.0.0-rc.1 is a prerelease", page)
+        for tag, newest in [("2.0.0-beta.9", "2.0.0-rc.1"), ("2.0.0-rc.10", "2.0.0-rc.10"),
+                            ("2.0.0-rc.9", "2.0.0-rc.10"), ("archive/2.1.0", "2.0.0-rc.10"), ("2.0.0", "2.0.0")]:
+            self.git("tag", tag)
+            with self.subTest(tag=tag):
+                self.assertEqual(docs_site.newest_release(self.root, True), newest)
+
+    def test_old_reference_links_lead_to_the_module(self):
+        self.settings(former_root="Tool")
+        target = self.build()
+        old = target / "documentation/tool"
+        link = "../../Tool/documentation/tool/"
+        self.assertIn(f"url={link}", (old / "index.html").read_text())
+        self.assertTrue((old / link / "index.html").is_file())
+        self.settings(former_root="Other")
+        with self.assertRaisesRegex(docs_site.SiteError, "'Other' is not a module"):
+            self.build()
+
     def test_broken_links_are_named(self):
         self.write('<p id="a"></p><p id="a"></p><a href="#start">x</a><a href="missing.html">x</a>')
         with self.assertRaises(docs_site.SiteError) as failure:
