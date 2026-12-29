@@ -4,7 +4,7 @@
     python3 docs_site.py PACKAGE [--design Documentation/Site] [--serve]
 
 The guides, the API reference and the program output come from the newest stable
-release. The landing page and its examples come from the checkout.
+release, or from the newest prerelease if site.json asks for it. The landing page and its examples come from the checkout.
 """
 import argparse
 import functools
@@ -26,6 +26,7 @@ TEMPLATE = TOOL / "template"
 OWNER = "https://github.com/ThorFuchs"
 PLATFORM = "https://thorfuchs.github.io/"
 KEYS = {"repository", "name", "title", "description", "family", "mark", "nav", "docs", "outputs"}
+OPTIONAL = {"prereleases": False, "former_root": None}
 
 
 class SiteError(Exception):
@@ -187,9 +188,29 @@ def check(folder, modules, base):
 
 # Building
 
-def newest_release(package):
-    tags = run("git", "tag", "--list", "--sort=-v:refname", cwd=package).split()
-    return next((tag for tag in tags if re.fullmatch(r"\d+\.\d+\.\d+", tag)), None)
+def newest_release(package, prereleases=False):
+    """The newest X.Y.Z, or with prereleases also X.Y.Z-beta.N, which comes before X.Y.Z."""
+    def order(match):
+        numbers, stage = match[1], match[2]
+        parts = [(0, int(part), "") if part.isdigit() else (1, 0, part) for part in (stage or "").split(".")]
+        return [int(number) for number in numbers.split(".")], stage is None, parts
+
+    tags = (re.fullmatch(r"(\d+\.\d+\.\d+)(?:-([0-9A-Za-z.-]+))?", tag)
+            for tag in run("git", "tag", "--list", cwd=package).split())
+    newest = max((tag for tag in tags if tag and (prereleases or not tag[2])), key=order, default=None)
+    return newest and newest[0]
+
+
+def redirects(target, module):
+    """The reference was at the root of the website before it moved to its module. Old links lead to the new place."""
+    for page in sorted((target / module / "documentation").rglob("index.html")):
+        old = target / page.relative_to(target / module)
+        link = html.escape(urllib.parse.quote(
+            os.path.relpath(page.parent, old.parent).replace(os.sep, "/")) + "/")
+        old.parent.mkdir(parents=True, exist_ok=True)
+        old.write_text(f'<!doctype html>\n<html lang="en"><meta charset="utf-8"><title>Moved</title>\n'
+                       f'<meta http-equiv="refresh" content="0; url={link}"><link rel="canonical" href="{link}">\n'
+                       f'<p>This page has <a href="{link}">moved</a>.</p></html>\n', encoding="utf-8")
 
 
 def checkout(package, revision, folder):
@@ -204,9 +225,12 @@ def checkout(package, revision, folder):
 
 def load(design):
     site = json.loads((design / "site.json").read_text(encoding="utf-8"))
-    if set(site) != KEYS:
-        raise SiteError(f"site.json: missing {sorted(KEYS - set(site))}, unknown {sorted(set(site) - KEYS)}")
-    return site
+    if not KEYS <= set(site) <= KEYS | set(OPTIONAL):
+        raise SiteError(f"site.json: missing {sorted(KEYS - set(site))}, "
+                        f"unknown {sorted(set(site) - KEYS - set(OPTIONAL))}")
+    if site.get("former_root") not in {None, *site["docs"]["modules"]}:
+        raise SiteError(f"site.json: former_root {site['former_root']!r} is not a module")
+    return {**OPTIONAL, **site}
 
 
 def docc():
@@ -220,7 +244,7 @@ def build(package, design, target):
     site = load(design)
     repository = site["repository"]
     base = f"/{repository}/"
-    release = newest_release(package)
+    release = newest_release(package, site["prereleases"])
     sha = run("git", "rev-parse", f"{release or 'HEAD'}^{{commit}}", cwd=package).strip()
     source = package / ".build/docs-site" / repository
     checkout(package, sha, source)
@@ -235,12 +259,14 @@ def build(package, design, target):
     url = f"{OWNER}/{repository}"
     text = {key: html.escape(site[key]) for key in ("name", "title", "description")}
     version = release or "unreleased"
+    notice = ("This package has no release yet." if not release else
+              f"{release} is a prerelease and may still change." if "-" in release else "")
     values = {
         **text, "repo_url": url, "repository": repository, "base": base, "site_url": f"{PLATFORM}{repository}/",
         "platform_url": PLATFORM, "sha": sha, "sha_short": sha[:7], "version": version,
         "version_link": f'<a href="{url}/releases/tag/{release}">{release}</a>' if release else "Unreleased",
-        "banner": "" if release else '<div class="preview-banner" role="note"><div class="wrap"><strong>Preview.</strong> '
-                                     "This package has no release yet.</div></div>",
+        "banner": notice and '<div class="preview-banner" role="note"><div class="wrap"><strong>Preview.</strong> '
+                             f"{notice}</div></div>",
     }
 
     shutil.rmtree(target, ignore_errors=True)
@@ -268,6 +294,8 @@ def build(package, design, target):
     main = render((design / "main.html").read_text(encoding="utf-8"), values, outputs, design)
     (target / "index.html").write_text(frame(site, main, values), encoding="utf-8")
     check(target, site["docs"]["modules"], base)
+    if site["former_root"]:
+        redirects(target, site["former_root"])
     print(f"{target}: {repository} {version}, {sum(1 for _ in target.rglob('index.html'))} pages")
     return repository
 
